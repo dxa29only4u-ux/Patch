@@ -1,0 +1,41 @@
+name: Turnip A618 Baseline Build
+
+on:
+  push:
+    branches: [ "a618-optimization-build" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout build scripts
+        uses: actions/checkout@v4
+        with:
+          repository: The412Banner/Banners-Turnip
+          ref: main
+          path: builder
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build patchelf unzip flex bison git perl python3-pip glslang-tools curl zip ccache
+          pip3 install --break-system-packages meson mako
+
+      - name: Build stock Mesa Turnip baseline
+        working-directory: builder
+        env:
+          BUILD_VERSION: ${{ github.run_number }}
+        run: |
+          chmod +x build_turnip.sh
+          ./build_turnip.sh
+
+      - name: Upload A6xx-compatible baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: Turnip-A6xx-baseline-${{ github.run_number }}
+          path: builder/turnip_workdir/Turnip-*.zip
+          if-no-files-found: error
