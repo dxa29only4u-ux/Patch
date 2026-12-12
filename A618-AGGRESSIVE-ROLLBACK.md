@@ -1,4 +1,4 @@
-# A618 Aggressive Build Profile — rollback and A/B test
+# A618 A76 CPU-Tuned Build Profile — rollback and A/B test
 
 This branch is isolated from `main`. It does not replace the stock baseline workflow or its artifact.
 
@@ -6,11 +6,11 @@ This branch is isolated from `main`. It does not replace the stock baseline work
 
 - NDK target API and Mesa Android platform SDK: 31 (Android 12 baseline).
 - AArch64 compiler scheduling: `-mtune=cortex-a76`, without raising the generic ARMv8 ISA target.
-- Mesa Meson link-time optimization: ThinLTO, two LTO threads.
+- Mesa's build system explicitly rejects LTO, so ThinLTO is not enabled. No LTO guard is bypassed.
 - Mesa source: cloned from upstream `main`, then checked against the baseline artifact's recorded short revision `da3f9ea`. The build aborts if the current clone does not match; it does not silently compare different Mesa revisions.
 - A618 device properties, UBWC format policy, KGSL synchronization and blit WFI quirk are not modified.
 
-ThinLTO/A76 tuning targets CPU-side driver and shader/pipeline work. It is not a guaranteed increase in GPU shader throughput; only same-scene A/B testing can establish a gain.
+A76 tuning targets CPU-side driver and shader/pipeline work. It is not a guaranteed increase in GPU shader throughput; only same-scene A/B testing can establish a gain.
 
 ## A/B protocol
 
