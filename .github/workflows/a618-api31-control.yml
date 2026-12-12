@@ -32,7 +32,7 @@ jobs:
         run: |
           cd builder
           patch --dry-run -p1 < ../.github/patches/a618-api31-control.patch
-          patch -p1 < ../.github/patches/a618-aggressive-a76-api31.patch
+          patch -p1 < ../.github/patches/a618-api31-control.patch
           grep -q 'sdkver="31"' build_turnip.sh
           grep -q -- '-Dplatform-sdk-version=31' build_turnip.sh
 
