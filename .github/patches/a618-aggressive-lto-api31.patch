@@ -17,7 +17,7 @@
 +		echo "Pinned Mesa source to $(git -C "$srcfolder" rev-parse --short HEAD)"
 +	fi
  }
-@@ -71,6 +76,8 @@
+@@ -71,6 +78,8 @@
  	export STRIP=llvm-strip
  	export OBJDUMP=llvm-objdump
  	export OBJCOPY=llvm-objcopy
