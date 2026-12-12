@@ -35,6 +35,22 @@ jobs:
           patch -p1 < ../.github/patches/a618-aggressive-lto-api31.patch
           grep -q 'sdkver="31"' build_turnip.sh
           grep -q -- '-Db_lto_mode=thin' build_turnip.sh
+
+      - name: Apply Cortex-A76 scheduling tune
+        working-directory: builder
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build_turnip.sh")
+          s = p.read_text()
+          for key in ("CFLAGS", "CXXFLAGS"):
+              old = f'export {key}="-D__ANDROID__ '
+              new = f'export {key}="-D__ANDROID__ -mtune=cortex-a76 '
+              if s.count(old) != 1:
+                  raise SystemExit(f"Expected exactly one {key} line, found {s.count(old)}")
+              s = s.replace(old, new, 1)
+          p.write_text(s)
+          PY
           grep -q -- '-mtune=cortex-a76' build_turnip.sh
 
       - name: Remove incompatible NDK r29 handle typedef rewrite
