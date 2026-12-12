@@ -1,4 +1,4 @@
-name: Turnip A618 Aggressive LTO Test
+name: Turnip A618 Aggressive A76 Build
 
 on:
   push:
@@ -31,10 +31,10 @@ jobs:
       - name: Apply A618 reversible build patch
         run: |
           cd builder
-          patch --dry-run -p1 < ../.github/patches/a618-aggressive-lto-api31.patch
+          patch --dry-run -p1 < ../.github/patches/a618-aggressive-a76-api31.patch
           patch -p1 < ../.github/patches/a618-aggressive-lto-api31.patch
           grep -q 'sdkver="31"' build_turnip.sh
-          grep -q -- '-Db_lto_mode=thin' build_turnip.sh
+          grep -q -- '-Dplatform-sdk-version=31' build_turnip.sh
 
       - name: Apply Cortex-A76 scheduling tune
         working-directory: builder
@@ -62,7 +62,7 @@ jobs:
             exit 1
           fi
 
-      - name: Build A618 aggressive compiler profile
+      - name: Build A618 A76 CPU-tuned profile
         working-directory: builder
         env:
           BUILD_VERSION: ${{ github.run_number }}
@@ -75,7 +75,7 @@ jobs:
         working-directory: builder
         run: |
           set -e
-          ZIP="$(find turnip_workdir -maxdepth 1 -name '*-A618-LTO.zip' -print -quit)"
+          ZIP="$(find turnip_workdir -maxdepth 1 -name '*-A618-A76.zip' -print -quit)"
           test -n "$ZIP"
           unzip -p "$ZIP" meta.json | tee /tmp/a618-meta.json
           unzip -p "$ZIP" libvulkan_freedreno.so > /tmp/libvulkan_freedreno.so
@@ -83,11 +83,11 @@ jobs:
           readelf -h /tmp/libvulkan_freedreno.so | grep -E 'Class:|Machine:'
           readelf -d /tmp/libvulkan_freedreno.so | grep -E 'NEEDED|SONAME'
           grep -q '"minApi": 31' /tmp/a618-meta.json
-          grep -q 'A618 ThinLTO' /tmp/a618-meta.json
+          grep -q 'A618 A76 CPU' /tmp/a618-meta.json
 
       - name: Upload A618 performance test driver
         uses: actions/upload-artifact@v4
         with:
-          name: Turnip-A618-Aggressive-LTO-${{ github.run_number }}
+          name: Turnip-A618-A76-${{ github.run_number }}
           path: builder/turnip_workdir/*-A618-LTO.zip
           if-no-files-found: error
