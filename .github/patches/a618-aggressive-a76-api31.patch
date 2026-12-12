@@ -31,7 +31,7 @@
  		-Dfreedreno-kmds=kgsl \
  		-Degl=disabled \
  		-Dandroid-libbacktrace=disabled \
-+++ 		--reconfigure
+ 		--reconfigure
 @@ -190,13 +200,13 @@
  {
    "schemaVersion": 1,
