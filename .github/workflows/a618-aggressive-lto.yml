@@ -1,0 +1,77 @@
+name: Turnip A618 Aggressive LTO Test
+
+on:
+  push:
+    branches: ["a618-aggressive-lto-api31"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout patch repository
+        uses: actions/checkout@v4
+
+      - name: Checkout Turnip build scripts
+        uses: actions/checkout@v4
+        with:
+          repository: The412Banner/Banners-Turnip
+          ref: main
+          path: builder
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build patchelf unzip flex bison git perl python3-pip glslang-tools curl zip ccache patch binutils
+          pip3 install --break-system-packages meson mako
+
+      - name: Apply A618 reversible build patch
+        run: |
+          cd builder
+          patch --dry-run -p1 < ../.github/patches/a618-aggressive-lto-api31.patch
+          patch -p1 < ../.github/patches/a618-aggressive-lto-api31.patch
+          grep -q 'sdkver="31"' build_turnip.sh
+          grep -q -- '-Db_lto_mode=thin' build_turnip.sh
+          grep -q -- '-mtune=cortex-a76' build_turnip.sh
+
+      - name: Remove incompatible NDK r29 handle typedef rewrite
+        working-directory: builder
+        run: |
+          sed -i '/native_handle\.h/d' build_turnip.sh
+          if grep -n 'native_handle\.h' build_turnip.sh; then
+            echo "Unsafe native_handle typedef rewrite remains"
+            exit 1
+          fi
+
+      - name: Build A618 aggressive compiler profile
+        working-directory: builder
+        env:
+          BUILD_VERSION: ${{ github.run_number }}
+          MESA_COMMIT: da3f9ea
+        run: |
+          chmod +x build_turnip.sh
+          ./build_turnip.sh
+
+      - name: Audit compiled library
+        working-directory: builder
+        run: |
+          set -e
+          ZIP="$(find turnip_workdir -maxdepth 1 -name '*-A618-LTO.zip' -print -quit)"
+          test -n "$ZIP"
+          unzip -p "$ZIP" meta.json | tee /tmp/a618-meta.json
+          unzip -p "$ZIP" libvulkan_freedreno.so > /tmp/libvulkan_freedreno.so
+          file /tmp/libvulkan_freedreno.so
+          readelf -h /tmp/libvulkan_freedreno.so | grep -E 'Class:|Machine:'
+          readelf -d /tmp/libvulkan_freedreno.so | grep -E 'NEEDED|SONAME'
+          grep -q '"minApi": 31' /tmp/a618-meta.json
+          grep -q 'A618 ThinLTO' /tmp/a618-meta.json
+
+      - name: Upload A618 performance test driver
+        uses: actions/upload-artifact@v4
+        with:
+          name: Turnip-A618-Aggressive-LTO-${{ github.run_number }}
+          path: builder/turnip_workdir/*-A618-LTO.zip
+          if-no-files-found: error
