@@ -3,6 +3,9 @@ name: Turnip A618 Aggressive A76 Build
 on:
   push:
     branches: ["a618-aggressive-lto-api31"]
+    paths:
+      - ".github/patches/a618-aggressive-a76-api31.patch"
+      - ".github/workflows/a618-aggressive-lto.yml"
   workflow_dispatch:
 
 permissions:
