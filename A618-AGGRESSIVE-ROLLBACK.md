@@ -7,7 +7,7 @@ This branch is isolated from `main`. It does not replace the stock baseline work
 - NDK target API and Mesa Android platform SDK: 31 (Android 12 baseline).
 - AArch64 compiler scheduling: `-mtune=cortex-a76`, without raising the generic ARMv8 ISA target.
 - Mesa Meson link-time optimization: ThinLTO, two LTO threads.
-- Mesa source pin: `da3f9ea`, matching the stock baseline artifact's recorded source revision.
+- Mesa source: cloned from upstream `main`, then checked against the baseline artifact's recorded short revision `da3f9ea`. The build aborts if the current clone does not match; it does not silently compare different Mesa revisions.
 - A618 device properties, UBWC format policy, KGSL synchronization and blit WFI quirk are not modified.
 
 ThinLTO/A76 tuning targets CPU-side driver and shader/pipeline work. It is not a guaranteed increase in GPU shader throughput; only same-scene A/B testing can establish a gain.
