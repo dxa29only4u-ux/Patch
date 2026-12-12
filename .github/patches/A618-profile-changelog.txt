@@ -1,0 +1,1 @@
+Build profile revision: apply Cortex-A76 scheduling tune with guarded exact CFLAGS/CXXFLAGS substitutions in the workflow after the build-script diff is applied. No A618 hardware property, UBWC, or KGSL synchronization changes.
