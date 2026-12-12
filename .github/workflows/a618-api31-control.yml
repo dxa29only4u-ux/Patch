@@ -3,6 +3,9 @@ name: Turnip A618 API31 Generic Control
 on:
   push:
     branches: ["a618-aggressive-lto-api31"]
+    paths:
+      - ".github/patches/a618-api31-control.patch"
+      - ".github/workflows/a618-api31-control.yml"
   workflow_dispatch:
 
 permissions:
