@@ -7,7 +7,7 @@
 +sdkver="31"
  mesasrc="https://gitlab.freedesktop.org/mesa/mesa"
  srcfolder="mesa"
-@@ -48,4 +48,9 @@
+@@ -48,4 +48,12 @@
 
  	echo "Downloading mesa source..."
  	git clone $mesasrc --depth=1 -b main $srcfolder
