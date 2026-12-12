@@ -11,10 +11,13 @@
 
  	echo "Downloading mesa source..."
  	git clone $mesasrc --depth=1 -b main $srcfolder
-+	if [ -n "${MESA_COMMIT:-}" ]; then
-+		git -C "$srcfolder" fetch --depth=1 origin "$MESA_COMMIT"
-+		git -C "$srcfolder" checkout --detach FETCH_HEAD
-+		echo "Pinned Mesa source to $(git -C "$srcfolder" rev-parse --short HEAD)"
++	if [ -n "${MESA_EXPECTED_COMMIT:-}" ]; then
++		actual_commit=$(git -C "$srcfolder" rev-parse --short HEAD)
++		if [ "$actual_commit" != "$MESA_EXPECTED_COMMIT" ]; then
++			echo "Mesa source mismatch: expected $MESA_EXPECTED_COMMIT, got $actual_commit"
++			exit 1
++		fi
++		echo "Verified Mesa source commit $actual_commit"
 +	fi
  }
 @@ -145,10 +152,13 @@
