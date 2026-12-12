@@ -22,12 +22,12 @@ A76 tuning targets CPU-side driver and shader/pipeline work. It is not a guarant
 
 ## Rollback
 
-- Do not merge this branch into `main) until A/B testing is complete.
-- To revert the build patch in Git, revert the commit that added `.github/patches/a618-aggressive-lto-api31.patch`.
+- Do not merge this branch into `main` until A/B testing is complete.
+- To revert the build patch in Git, revert the commit that added `.github/patches/a618-aggressive-a76-api31.patch`.
 - To revert a device test, switch back to the stock baseline Turnip ZIP from run `49036548070`; do not stack multiple driver packages.
 - Keep the baseline file and checksum as the recovery point:
   `b5d24d2af762f3f1b6e44d7f9260878dff2da1310aecf96c43202adff7dafa68`.
 
 ## Not changed intentionally
 
-A618 is listed with the A6xx Gen1 profile and `blit_wfi_quirk = True). Do not disable that wait as an FPS tweak: the source documents an A618 hang in a draw-to-A2D-blit sequence without an intervening event or wait. UBWC and texture prefetch remain at upstream device defaults until device-side measurements justify a change.
+A618 is listed with the A6xx Gen1 profile and `blit_wfi_quirk = True`. Do not disable that wait as an FPS tweak: the source documents an A618 hang in a draw-to-A2D-blit sequence without an intervening event or wait. UBWC and texture prefetch remain at upstream device defaults until device-side measurements justify a change.
