@@ -25,6 +25,15 @@ jobs:
           sudo apt-get install -y ninja-build patchelf unzip flex bison git perl python3-pip glslang-tools curl zip ccache
           pip3 install --break-system-packages meson mako
 
+      - name: Remove incompatible NDK r29 handle rewrite
+        working-directory: builder
+        run: |
+          sed -i '/native_handle\.h/d' build_turnip.sh
+          if grep -n 'native_handle\.h' build_turnip.sh; then
+            echo "Unsafe native_handle rewrite remains"
+            exit 1
+          fi
+
       - name: Build stock Mesa Turnip baseline
         working-directory: builder
         env:
