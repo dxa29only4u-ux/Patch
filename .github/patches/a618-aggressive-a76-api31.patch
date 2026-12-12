@@ -1,0 +1,52 @@
+--- a/build_turnip.sh
++++ b/build_turnip.sh
+@@ -8,5 +8,5 @@
+ ndkver="android-ndk-r29"
+ ndk="$workdir/$ndkver/toolchains/llvm/prebuilt/linux-x86_64/bin"
+-sdkver="34"
++sdkver="31"
+ mesasrc="https://gitlab.freedesktop.org/mesa/mesa"
+ srcfolder="mesa"
+@@ -48,4 +48,12 @@
+
+ 	echo "Downloading mesa source..."
+ 	git clone $mesasrc --depth=1 -b main $srcfolder
++	if [ -n "${MESA_EXPECTED_COMMIT:-}" ]; then
++		actual_commit=$(git -C "$srcfolder" rev-parse --short HEAD)
++		if [ "$actual_commit" != "$MESA_EXPECTED_COMMIT" ]; then
++			echo "Mesa source mismatch: expected $MESA_EXPECTED_COMMIT, got $actual_commit"
++			exit 1
++		fi
++		echo "Verified Mesa source commit $actual_commit"
++	fi
+ }
+@@ -145,10 +152,10 @@
+ 		-Dvideo-codecs= \
+-		-Dplatform-sdk-version=36 \
++		-Dplatform-sdk-version=31 \
+ 		-Dandroid-stub=true \
+ 		-Dgallium-drivers= \
+ 		-Dvulkan-drivers=freedreno \
+ 		-Dvulkan-beta=true \
+ 		-Dfreedreno-kmds=kgsl \
+ 		-Degl=disabled \
+ 		-Dandroid-libbacktrace=disabled \
++++ 		--reconfigure
+@@ -190,13 +200,13 @@
+ {
+   "schemaVersion": 1,
+-  "name": "Turnip v${MESA_VERSION}-${BUILD_DATE} (${GITHASH})",
+-  "description": "A6xx/A7xx/A8xx Turnip driver built from Mesa main (git ${GITHASH}). KGSL build.",
++  "name": "Turnip v${MESA_VERSION}-${BUILD_DATE} (${GITHASH}) A618 A76 CPU",
++  "description": "A6xx/A7xx/A8xx Turnip KGSL build. AArch64 Cortex-A76 scheduling tune; Android API 31 target. A618 hardware defaults/quirks preserved.",
+   "author": "The412Banner",
+   "packageVersion": "1",
+   "vendor": "Mesa",
+   "driverVersion": "Vulkan 1.4.335",
+-  "minApi": 28,
++  "minApi": 31,
+   "libraryName": "libvulkan_freedreno.so"
+ }
+ EOF
+-	ZIPNAME="Turnip-v${MESA_VERSION}-${BUILD_DATE}-${GITHASH}.zip"
++	ZIPNAME="Turnip-v${MESA_VERSION}-${BUILD_DATE}-${GITHASH}-A618-A76.zip"
