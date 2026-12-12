@@ -17,17 +17,6 @@
 +		echo "Pinned Mesa source to $(git -C "$srcfolder" rev-parse --short HEAD)"
 +	fi
  }
-@@ -71,6 +78,8 @@
- 	export STRIP=llvm-strip
- 	export OBJDUMP=llvm-objdump
- 	export OBJCOPY=llvm-objcopy
- 	export LDFLAGS="-fuse-ld=lld"
--	export CFLAGS="-D__ANDROID__ -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
--	export CXXFLAGS="-D__ANDROID__ -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
-+	# A76 tuning only changes scheduling/cost heuristics; keep the generic
-+	# armv8 target so the binary remains valid on the Kryo 470 A55 cores too.
-+	export CFLAGS="-D__ANDROID__ -mtune=cortex-a76 -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
-+	export CXXFLAGS="-D__ANDROID__ -mtune=cortex-a76 -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
 @@ -145,10 +152,13 @@
  		-Dvideo-codecs= \
 -		-Dplatform-sdk-version=36 \
