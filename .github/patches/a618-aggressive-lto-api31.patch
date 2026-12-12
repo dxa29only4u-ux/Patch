@@ -1,0 +1,66 @@
+--- a/build_turnip.sh
++++ b/build_turnip.sh
+@@ -7,7 +7,7 @@
+ ndkver="android-ndk-r29"
+ ndk="$workdir/$ndkver/toolchains/llvm/prebuilt/linux-x86_64/bin"
+-sdkver="34"
++sdkver="31"
+ mesasrc="https://gitlab.freedesktop.org/mesa/mesa"
+ srcfolder="mesa"
+@@ -52,6 +52,11 @@
+ 
+ 	echo "Downloading mesa source..."
+ 	git clone $mesasrc --depth=1 -b main $srcfolder
++	if [ -n "\${MESA_COMMIT:-}" ]; then
++		git -C "$srcfolder" fetch --depth=1 origin "$MESA_COMMIT"
++		git -C "$srcfolder" checkout --detach FETCH_HEAD
++		echo "Pinned Mesa source to $(git -C "$srcfolder" rev-parse --short HEAD)"
++	fi
+ }
+ 
+ build_lib_for_android(){
+@@ -68,9 +73,12 @@
+ 	export STRIP=llvm-strip
+ 	export OBJDUMP=llvm-objdump
+ 	export OBJCOPY=llvm-objcopy
+-	export LDFLAGS="-fuse-ld=lld"
+-	export CFLAGS="-D__ANDROID__ -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
+-	export CXXFLAGS="-D__ANDROID__ -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
++	# A76 tuning only changes scheduling/cost heuristics; keep the generic
++	# armv8 target so the binary remains valid on the Kryo 470 A55 cores too.
++	export LDFLAGS="-fuse-ld=lld"
++	export CFLAGS="-D__ANDROID__ -mtune=cortex-a76 -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
++	export CXXFLAGS="-D__ANDROID__ -mtune=cortex-a76 -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
+@@ -145,7 +153,7 @@
+ 		-Dvideo-codecs= \
+-		-Dplatform-sdk-version=36 \
++		-Dplatform-sdk-version=31 \
+ 		-Dandroid-stub=true \
+ 		-Dgallium-drivers= \
+ 		-Dvulkan-drivers=freedreno \
+ 		-Dvulkan-beta=true \
+ 		-Dfreedreno-kmds=kgsl \
+ 		-Degl=disabled \
+ 		-Dandroid-libbacktrace=disabled \
++		-Db_lto=true \
++		-Db_lto_mode=thin \
++		-Db_lto_threads=2 \
+ 		--reconfigure
+@@ -183,11 +194,11 @@
+ {
+   "schemaVersion": 1,
+-  "name": "Turnip v\${MESA_VERSION}-\${BUILD_DATE} (\${GITHASH})",
+-  "description": "A6xx/A7xx/A8xx Turnip driver built from Mesa main (git \${GITHASH}). KGSL build.",
++  "name": "Turnip v\${MESA_VERSION}-\${BUILD_DATE} (\${GITHASH}) A618 ThinLTO",
++  "description": "A6xx/A7xx/A8xx Turnip KGSL build. AArch64 Cortex-A76 scheduling tune + ThinLTO; Android API 31 target. A618 hardware defaults/quirks preserved.",
+   "author": "The412Banner",
+   "packageVersion": "1",
+   "vendor": "Mesa",
+   "driverVersion": "Vulkan 1.4.335",
+-  "minApi": 28,
++  "minApi": 31,
+   "libraryName": "libvulkan_freedreno.so"
+ }
+ EOF
+-	ZIPNAME="Turnip-v\${MESA_VERSION}-\${BUILD_DATE}-\${GITHASH}.zip"
++	ZIPNAME="Turnip-v\${MESA_VERSION}-\${BUILD_DATE}-\${GITHASH}-A618-LTO.zip"
