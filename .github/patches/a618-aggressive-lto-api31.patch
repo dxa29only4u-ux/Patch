@@ -1,13 +1,13 @@
 --- a/build_turnip.sh
 +++ b/build_turnip.sh
-@@ -7,7 +7,7 @@
+@@ -8,5 +8,5 @@
  ndkver="android-ndk-r29"
  ndk="$workdir/$ndkver/toolchains/llvm/prebuilt/linux-x86_64/bin"
 -sdkver="34"
 +sdkver="31"
  mesasrc="https://gitlab.freedesktop.org/mesa/mesa"
  srcfolder="mesa"
-@@ -52,6 +52,11 @@
+@@ -48,4 +48,9 @@
 
  	echo "Downloading mesa source..."
  	git clone $mesasrc --depth=1 -b main $srcfolder
@@ -17,9 +17,7 @@
 +		echo "Pinned Mesa source to $(git -C "$srcfolder" rev-parse --short HEAD)"
 +	fi
  }
-
- build_lib_for_android(){
-@@ -68,9 +73,12 @@
+@@ -76,6 +81,8 @@
  	export STRIP=llvm-strip
  	export OBJDUMP=llvm-objdump
  	export OBJCOPY=llvm-objcopy
@@ -30,7 +28,7 @@
 +	# armv8 target so the binary remains valid on the Kryo 470 A55 cores too.
 +	export CFLAGS="-D__ANDROID__ -mtune=cortex-a76 -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
 +	export CXXFLAGS="-D__ANDROID__ -mtune=cortex-a76 -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
-@@ -145,7 +148,10 @@
+@@ -145,10 +152,13 @@
  		-Dvideo-codecs= \
 -		-Dplatform-sdk-version=36 \
 +		-Dplatform-sdk-version=31 \
@@ -45,7 +43,7 @@
 +		-Db_lto_mode=thin \
 +		-Db_lto_threads=2 \
  		--reconfigure
-@@ -183,11 +189,11 @@
+@@ -190,13 +200,13 @@
  {
    "schemaVersion": 1,
 -  "name": "Turnip v${MESA_VERSION}-${BUILD_DATE} (${GITHASH})",
