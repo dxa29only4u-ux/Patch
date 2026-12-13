@@ -1,0 +1,144 @@
+name: Turnip A618 BIG_GMEM10 + Aggressive LRZ + KGSL PWR_MAX Experimental
+
+on:
+  push:
+    branches: ["a618-lrz-aggressive-test"]
+    paths:
+      - ".github/patches/a618-tune-small.patch"
+      - ".github/patches/a618-kgsl-gpu-pwrmax.py"
+      - ".github/patches/a618-big-gmem.py"
+      - ".github/patches/a618-lrz-aggressive.py"
+      - ".github/workflows/a618-lrz-aggressive.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout patch repository
+        uses: actions/checkout@v4
+
+      - name: Checkout exact baseline Turnip build scripts
+        uses: actions/checkout@v4
+        with:
+          repository: The412Banner/Banners-Turnip
+          ref: b1be21ffba12b7fdbb7e5e043422e7961645d6d3
+          path: builder
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build patchelf unzip flex bison git perl python3-pip glslang-tools curl zip ccache patch binutils
+          pip3 install --break-system-packages meson mako
+
+      - name: Pin Mesa and apply A618 baseline + GPU + BIG_GMEM10 + LRZ patches
+        working-directory: builder
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("build_turnip.sh")
+          s = p.read_text()
+          clone_line = '\tgit clone $mesasrc --depth=1 -b main $srcfolder\n'
+          insertion = (
+              clone_line
+              + '\tgit -C "$srcfolder" fetch --depth=1 origin da3f9ea9b11fc3cf1967a4893a6a78d284652d52\n'
+              + '\tgit -C "$srcfolder" checkout --detach FETCH_HEAD\n'
+              + '\tgit -C "$srcfolder" apply "$GITHUB_WORKSPACE/.github/patches/a618-tune-small.patch"\n'
+              + '\t(cd "$srcfolder" && python3 "$GITHUB_WORKSPACE/.github/patches/a618-kgsl-gpu-pwrmax.py")\n'
+              + '\t(cd "$srcfolder" && python3 "$GITHUB_WORKSPACE/.github/patches/a618-big-gmem.py")\n'
+              + '\t(cd "$srcfolder" && python3 "$GITHUB_WORKSPACE/.github/patches/a618-lrz-aggressive.py")\n'
+          )
+          if s.count(clone_line) != 1:
+              raise SystemExit("Could not uniquely locate Mesa clone command")
+          s = s.replace(clone_line, insertion, 1)
+
+          old_name = '"name": "Turnip v${MESA_VERSION}-${BUILD_DATE} (${GITHASH})",'
+          new_name = '"name": "Turnip v${MESA_VERSION}-${BUILD_DATE} (${GITHASH}) A618 BIG_GMEM10 + Aggressive LRZ + GPU PWR_MAX",'
+          old_desc = '"description": "A6xx/A7xx/A8xx Turnip driver built from Mesa main (git ${GITHASH}). KGSL build.",'
+          new_desc = '"description": "A618 A/B test: preserves TUNE_SMALL, BIG_GMEM >=10 draw calls and KGSL PWR_MAX; disables conservative LRZ invalidation by default. Rendering artifacts are possible.",'
+          old_zip = 'ZIPNAME="Turnip-v${MESA_VERSION}-${BUILD_DATE}-${GITHASH}.zip"'
+          new_zip = 'ZIPNAME="Turnip-v${MESA_VERSION}-${BUILD_DATE}-${GITHASH}-A618-LRZ-AGGRESSIVE-BIG-GMEM10-PWRMAX.zip"'
+          for old, new in ((old_name, new_name), (old_desc, new_desc), (old_zip, new_zip)):
+              if s.count(old) != 1:
+                  raise SystemExit(f"Could not uniquely locate build metadata token: {old}")
+              s = s.replace(old, new, 1)
+
+          p.write_text(s)
+          PY
+
+          grep -q 'sdkver="34"' build_turnip.sh
+          grep -q -- '-Dplatform-sdk-version=36' build_turnip.sh
+          grep -q 'minApi": 28' build_turnip.sh
+          grep -q 'A618-LRZ-AGGRESSIVE-BIG-GMEM10-PWRMAX.zip' build_turnip.sh
+
+      - name: Remove incompatible NDK r29 handle typedef rewrite
+        working-directory: builder
+        run: |
+          sed -i '/native_handle\.h/d' build_turnip.sh
+          if grep -n 'native_handle\.h' build_turnip.sh; then
+            echo "Unsafe native_handle rewrite remains"
+            exit 1
+          fi
+
+      - name: Build A618 aggressive-LRZ candidate
+        working-directory: builder
+        env:
+          BUILD_VERSION: ${{ github.run_number }}
+        run: |
+          chmod +x build_turnip.sh
+          ./build_turnip.sh
+
+      - name: Audit source and compiled driver
+        working-directory: builder
+        run: |
+          set -e
+          MESA_DIR="turnip_workdir/mesa"
+          ZIP="$(find turnip_workdir -maxdepth 1 -name '*-A618-LRZ-AGGRESSIVE-BIG-GMEM10-PWRMAX.zip' -print -quit)"
+          test -n "$ZIP"
+          test "$(git -C "$MESA_DIR" rev-parse HEAD)" = "da3f9ea9b11fc3cf1967a4893a6a78d284652d52"
+
+          # Confirm the tested autotune baseline remains intact.
+          grep -q 'mod_flag::TUNE_SMALL' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
+          grep -q 'mod_flag::BIG_GMEM' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
+          grep -q 'rp_state->drawcall_count >= 10' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
+          grep -q 'algorithm algo = algorithm::DEFAULT;' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
+
+          # Confirm the previously tested KGSL PWR_MAX path remains unchanged.
+          KGSL="$MESA_DIR/src/freedreno/vulkan/tu_knl_kgsl.cc"
+          grep -q 'KGSL_CONTEXT_PWR_CONSTRAINT' "$KGSL"
+          grep -q 'KGSL_CMDBATCH_PWR_CONSTRAINT' "$KGSL"
+          grep -q 'KGSL_CONSTRAINT_PWR_MAX' "$KGSL"
+          grep -q 'a618_set_pwr_max_constraint' "$KGSL"
+          grep -q 'a618_pwr_refresh_counter' "$KGSL"
+
+          # LRZ test changes only the default; per-instance option handling stays intact.
+          TU_DEVICE="$MESA_DIR/src/freedreno/vulkan/tu_device.cc"
+          grep -q 'DRI_CONF_DISABLE_CONSERVATIVE_LRZ(true)' "$TU_DEVICE"
+          ! grep -q 'DRI_CONF_DISABLE_CONSERVATIVE_LRZ(false)' "$TU_DEVICE"
+          grep -q 'instance->conservative_lrz =' "$TU_DEVICE"
+          grep -q '!driQueryOptionb(&instance->dri_options, "disable_conservative_lrz")' "$TU_DEVICE"
+
+          # Preserve the A618 draw-to-A2D blit wait quirk.
+          grep -q 'blit_wfi_quirk=True' "$MESA_DIR/src/freedreno/common/freedreno_devices.py"
+
+          unzip -t "$ZIP"
+          unzip -p "$ZIP" meta.json | tee /tmp/a618-meta.json
+          unzip -p "$ZIP" libvulkan_freedreno.so > /tmp/libvulkan_freedreno.so
+          file /tmp/libvulkan_freedreno.so
+          readelf -h /tmp/libvulkan_freedreno.so | grep -E 'Class:|Machine:'
+          readelf -d /tmp/libvulkan_freedreno.so | grep -E 'NEEDED|SONAME'
+          grep -q '"minApi": 28' /tmp/a618-meta.json
+          grep -q 'A618 BIG_GMEM10 + Aggressive LRZ + GPU PWR_MAX' /tmp/a618-meta.json
+
+      - name: Upload A618 aggressive-LRZ test driver
+        uses: actions/upload-artifact@v4
+        with:
+          name: Turnip-A618-LRZ-AGGRESSIVE-BIG-GMEM10-PWRMAX-${{ github.run_number }}
+          path: builder/turnip_workdir/*-A618-LRZ-AGGRESSIVE-BIG-GMEM10-PWRMAX.zip
+          if-no-files-found: error
+
+# Isolated A/B test. Roll back to a618-big-gmem-test for the known-good threshold-10 configuration.
