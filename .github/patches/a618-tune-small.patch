@@ -1,0 +1,11 @@
+--- a/src/freedreno/vulkan/tu_autotune.cc
++++ b/src/freedreno/vulkan/tu_autotune.cc
+@@ -300,7 +300,7 @@ tu_autotune::get_env_config()
+ 
+       /* Parse the flags from the environment variable. */
+       const char *flags_env_str = os_get_option("TU_AUTOTUNE_FLAGS");
+-      uint32_t mod_flags = 0;
++      uint32_t mod_flags = static_cast<uint32_t>(mod_flag::TUNE_SMALL);
+       if (flags_env_str) {
+          static const struct debug_control tu_at_flags_control[] = {
+             { "big_gmem", static_cast<uint32_t>(mod_flag::BIG_GMEM) },
