@@ -29,12 +29,12 @@ def replace_once(old: str, new: str, label: str) -> None:
 # 1) The kernel only applies the constraint to submissions from an eligible context.
 replace_once(
     """      .flags = KGSL_CONTEXT_SAVE_GMEM |
-               KGSL_CONTEXT_NO_GMEM_ALLOC |
-               KGSL_CONTEXT_PREAMBLE,""",
+              KGSL_CONTEXT_NO_GMEM_ALLOC |
+              KGSL_CONTEXT_PREAMBLE,""",
     """      .flags = KGSL_CONTEXT_SAVE_GMEM |
-               KGSL_CONTEXT_NO_GMEM_ALLOC |
-               KGSL_CONTEXT_PREAMBLE |
-               KGSL_CONTEXT_PWR_CONSTRAINT,""",
+              KGSL_CONTEXT_NO_GMEM_ALLOC |
+              KGSL_CONTEXT_PREAMBLE |
+              KGSL_CONTEXT_PWR_CONSTRAINT,""",
     "enable KGSL_CONTEXT_PWR_CONSTRAINT on Turnip queue contexts",
 )
 
