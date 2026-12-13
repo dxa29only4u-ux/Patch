@@ -1,0 +1,112 @@
+name: Turnip A618 TUNE_SMALL Experimental
+
+on:
+  push:
+    branches: ["a618-tune-small-test"]
+    paths:
+      - ".github/patches/a618-tune-small.patch"
+      - ".github/workflows/a618-tune-small.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout patch repository
+        uses: actions/checkout@v4
+
+      - name: Checkout Turnip build scripts
+        uses: actions/checkout@v4
+        with:
+          repository: The412Banner/Banners-Turnip
+          ref: main
+          path: builder
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build patchelf unzip flex bison git perl python3-pip glslang-tools curl zip ccache patch binutils
+          pip3 install --break-system-packages meson mako
+
+      - name: Pin Mesa to the baseline revision and apply TUNE_SMALL patch
+        working-directory: builder
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("build_turnip.sh")
+          s = p.read_text()
+          clone_line = '\tgit clone $mesasrc --depth=1 -b main $srcfolder\n'
+          insertion = (
+              clone_line
+              + '\tgit -C "$srcfolder" fetch --depth=1 origin da3f9ea9b11fc3cf1967a4893a6a78d284652d52\n'
+              + '\tgit -C "$srcfolder" checkout --detach FETCH_HEAD\n'
+              + '\tgit -C "$srcfolder" apply "$GITHUB_WORKSPACE/.github/patches/a618-tune-small.patch"\n'
+          )
+          if s.count(clone_line) != 1:
+              raise SystemExit("Could not uniquely locate Mesa clone command")
+          s = s.replace(clone_line, insertion, 1)
+
+          old_name = '"name": "Turnip v${MESA_VERSION}-${BUILD_DATE} (${GITHASH})",'
+          new_name = '"name": "Turnip v${MESA_VERSION}-${BUILD_DATE} (${GITHASH}) A618 TUNE_SMALL",'
+          old_desc = '"description": "A6xx/A7xx/A8xx Turnip driver built from Mesa main (git ${GITHASH}). KGSL build.",'
+          new_desc = '"description": "Baseline build settings and Mesa revision; enables Turnip TUNE_SMALL autotune flag for render passes with fewer than five draw calls. Experimental A618 test.",'
+          old_zip = 'ZIPNAME="Turnip-v${MESA_VERSION}-${BUILD_DATE}-${GITHASH}.zip"'
+          new_zip = 'ZIPNAME="Turnip-v${MESA_VERSION}-${BUILD_DATE}-${GITHASH}-A618-TuneSmall.zip"'
+          for old, new in ((old_name, new_name), (old_desc, new_desc), (old_zip, new_zip)):
+              if s.count(old) != 1:
+                  raise SystemExit(f"Could not uniquely locate build metadata token: {old}")
+              s = s.replace(old, new, 1)
+
+          p.write_text(s)
+          PY
+
+          grep -q 'sdkver="34"' build_turnip.sh
+          grep -q -- '-Dplatform-sdk-version=36' build_turnip.sh
+          grep -q 'minApi": 28' build_turnip.sh
+          grep -q 'A618-TuneSmall.zip' build_turnip.sh
+
+      - name: Remove incompatible NDK r29 handle typedef rewrite
+        working-directory: builder
+        run: |
+          sed -i '/native_handle\.h/d' build_turnip.sh
+          if grep -n 'native_handle\.h' build_turnip.sh; then
+            echo "Unsafe native_handle rewrite remains"
+            exit 1
+          fi
+
+      - name: Build baseline-compatible A618 TUNE_SMALL profile
+        working-directory: builder
+        env:
+          BUILD_VERSION: ${{ github.run_number }}
+        run: |
+          chmod +x build_turnip.sh
+          ./build_turnip.sh
+
+      - name: Audit source and compiled driver
+        working-directory: builder
+        run: |
+          set -e
+          MESA_DIR="turnip_workdir/mesa"
+          ZIP="$(find turnip_workdir -maxdepth 1 -name '*-A618-TuneSmall.zip' -print -quit)"
+          test -n "$ZIP"
+          test "$(git -C "$MESA_DIR" rev-parse HEAD)" = "da3f9ea9b11fc3cf1967a4893a6a78d284652d52"
+          grep -q 'mod_flags = static_cast<uint32_t>(mod_flag::TUNE_SMALL)' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
+          unzip -t "$ZIP"
+          unzip -p "$ZIP" meta.json | tee /tmp/a618-meta.json
+          unzip -p "$ZIP" libvulkan_freedreno.so > /tmp/libvulkan_freedreno.so
+          file /tmp/libvulkan_freedreno.so
+          readelf -h /tmp/libvulkan_freedreno.so | grep -E 'Class:|Machine:'
+          readelf -d /tmp/libvulkan_freedreno.so | grep -E 'NEEDED|SONAME'
+          grep -q '"minApi": 28' /tmp/a618-meta.json
+          grep -q 'A618 TUNE_SMALL' /tmp/a618-meta.json
+
+      - name: Upload A618 TUNE_SMALL test driver
+        uses: actions/upload-artifact@v4
+        with:
+          name: Turnip-A618-TUNE_SMALL-${{ github.run_number }}
+          path: builder/turnip_workdir/*-A618-TuneSmall.zip
+          if-no-files-found: error
