@@ -104,9 +104,9 @@ jobs:
           # Verify TUNE_SMALL and BIG_GMEM coexist on the default BANDWIDTH algorithm.
           grep -q 'mod_flag::TUNE_SMALL' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
           grep -q 'mod_flag::BIG_GMEM' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
-          grep -q 'rp_state->drawcall_count  >= 12' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
-          grep -q 'All RPs with  >= 12 draws use GMEM.' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
-          ! grep -q 'rp_state->drawcall_count  >= 10' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
+          grep -q 'rp_state->drawcall_count >= 12' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
+          grep -q 'All RPs with >= 12 draws use GMEM.' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
+          ! grep -q 'rp_state->drawcall_count >= 10' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
           grep -q 'algorithm algo = algorithm::DEFAULT;' "$MESA_DIR/src/freedreno/vulkan/tu_autotune.cc"
 
           # Confirm the previously tested PWR_MAX path remains unchanged.
@@ -134,4 +134,4 @@ jobs:
           if-no-files-found: error
 
 # Isolated A/B candidate. Keep a618-big-gmem-test as the tested rollback.
-# Only BIG_GMEM's forced-GMEM cutoff changes from  >=10 to >=12 draw calls.
+# Only BIG_GMEM's forced-GMEM cutoff changes from >=10 to >=12 draw calls.
