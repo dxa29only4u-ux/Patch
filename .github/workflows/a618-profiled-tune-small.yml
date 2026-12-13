@@ -113,3 +113,5 @@ jobs:
           name: Turnip-A618-PROFILED-TUNE_SMALL-${{ github.run_number }}
           path: builder/turnip_workdir/*-A618-Profiled-TuneSmall.zip
           if-no-files-found: error
+
+# Build uses the same Mesa and builder commits as the winning TUNE_SMALL variant.
