@@ -41,14 +41,14 @@ jobs:
 
           p = Path("build_turnip.sh")
           s = p.read_text()
-          clone_line = '\\tgit clone $mesasrc --depth=1 -b main $srcfolder\\n'
+          clone_line = '\tgit clone $mesasrc --depth=1 -b main $srcfolder\n'
           insertion = (
               clone_line
-              + '\\tgit -C "$srcfolder" fetch --depth=1 origin da3f9ea9b11fc3cf1967a4893a6a78d284652d52\\n'
-              + '\\tgit -C "$srcfolder" checkout --detach FETCH_HEAD\\n'
-              + '\\tgit -C "$srcfolder" apply "$GITHUB_WORKSPACE/.github/patches/a618-tune-small.patch"\\n'
-              + '\\t(cd "$srcfolder" && python3 "$GITHUB_WORKSPACE/.github/patches/a618-kgsl-gpu-pwrmax.py")\\n'
-              + '\\t(cd "$srcfolder" && python3 "$GITHUB_WORKSPACE/.github/patches/a618-big-gmem.py")\\n'
+              + '\tgit -C "$srcfolder" fetch --depth=1 origin da3f9ea9b11fc3cf1967a4893a6a78d284652d52\n'
+              + '\tgit -C "$srcfolder" checkout --detach FETCH_HEAD\n'
+              + '\tgit -C "$srcfolder" apply "$GITHUB_WORKSPACE/.github/patches/a618-tune-small.patch"\n'
+              + '\t(cd "$srcfolder" && python3 "$GITHUB_WORKSPACE/.github/patches/a618-kgsl-gpu-pwrmax.py")\n'
+              + '\t(cd "$srcfolder" && python3 "$GITHUB_WORKSPACE/.github/patches/a618-big-gmem.py")\n'
           )
           if s.count(clone_line) != 1:
               raise SystemExit("Could not uniquely locate Mesa clone command")
@@ -76,8 +76,8 @@ jobs:
       - name: Remove incompatible NDK r29 handle typedef rewrite
         working-directory: builder
         run: |
-          sed -i '/native_handle\\.h/d' build_turnip.sh
-          if grep -n 'native_handle\\.h' build_turnip.sh; then
+          sed -i '/native_handle\.h/d' build_turnip.sh
+          if grep -n 'native_handle\.h' build_turnip.sh; then
             echo "Unsafe native_handle rewrite remains"
             exit 1
           fi
