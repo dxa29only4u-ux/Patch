@@ -131,3 +131,5 @@ jobs:
 
 # Separate A/B candidate. Keep a618-gpu-pwrmax-test as rollback.
 # BIG_GMEM >=10 draw-call policy is experimental and may regress performance.
+
+# Re-trigger after correcting Python string escapes for the builder's tab-delimited clone line.
