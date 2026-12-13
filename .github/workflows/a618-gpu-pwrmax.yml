@@ -126,3 +126,4 @@ jobs:
           if-no-files-found: error
 
 # Separate from the winning TUNE_SMALL baseline; no system partitions are modified.
+# Patch revision 2: KGSL flag anchor corrected for Mesa's exact indentation.
