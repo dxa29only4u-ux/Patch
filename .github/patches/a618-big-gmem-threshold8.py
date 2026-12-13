@@ -52,3 +52,5 @@ if old_condition in src or old_comment in src:
 
 target.write_text(src)
 print("A618 BIG_GMEM threshold-8 experiment applied and audited.")
+
+# Threshold experiment is isolated from the tested >=10 rollback branch.
